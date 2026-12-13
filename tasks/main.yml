@@ -24,6 +24,30 @@
   when:
     - users_groups is defined
 
+- name: Check if /etc/sudoers exists
+  ansible.builtin.stat:
+    path: /etc/sudoers
+  register: users_sudoers
+
+- name: Check if the vendor /usr/etc/sudoers exists
+  ansible.builtin.stat:
+    path: /usr/etc/sudoers
+  register: users_vendor_sudoers
+  when:
+    - not users_sudoers.stat.exists
+
+- name: Copy the vendor sudoers to /etc/sudoers
+  ansible.builtin.copy:
+    src: /usr/etc/sudoers
+    dest: /etc/sudoers
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0440"
+  when:
+    - not users_sudoers.stat.exists
+    - users_vendor_sudoers.stat.exists
+
 - name: Ensure the /etc/sudoers.d directory is included
   ansible.builtin.lineinfile:
     path: /etc/sudoers
